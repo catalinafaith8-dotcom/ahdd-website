@@ -1230,7 +1230,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 window.addEventListener('scroll',function(){document.getElementById('nav').classList.toggle('scrolled',window.pageYOffset>16);},{passive:true});
 (function(){var b=document.getElementById('hbg');var m=document.getElementById('mobile-nav');b.addEventListener('click',function(){b.classList.toggle('open');m.classList.toggle('open');b.setAttribute('aria-expanded',m.classList.contains('open'));});m.querySelectorAll('a').forEach(function(a){a.addEventListener('click',function(){b.classList.remove('open');m.classList.remove('open');});});})();
 (function(){
-  var phrase='You Ever Need To Find';
+  var phrase='You\u2019ll Ever Need To Find';
   var tw=document.getElementById('typed-word');
   var cur=document.getElementById('tw-cursor');
   var line=document.querySelector('.hero-line2');
