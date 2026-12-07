@@ -126,7 +126,69 @@
       });
     }
 
-    /* ── Technology dropdown: Our Tech + AI Smile Analysis ── */
+    /* ── About Us dropdown: Meet Our Team + Locations ── */
+    var ABOUT = [
+      { label:'Meet Our Team', href:'/about' },
+      { label:'Locations',     href:'/locations' }
+    ];
+    // Desktop
+    if (desktopNav) {
+      var aboutLink = Array.prototype.find
+        ? Array.prototype.find.call(desktopNav.querySelectorAll('a'), function(a){
+            return /^\/about\/?$/.test(a.getAttribute('href')||'') || /^about us$/i.test(a.textContent.trim());
+          })
+        : null;
+      if (aboutLink) {
+        var aboutLi = aboutLink.parentElement;
+        if (aboutLi && aboutLi.tagName === 'LI' && !aboutLi.querySelector('.nav-dropdown')) {
+          aboutLi.classList.add('has-dropdown');
+          aboutLink.setAttribute('aria-haspopup','true');
+          aboutLink.setAttribute('aria-expanded','false');
+          var acur = window.location.pathname.replace(/\/$/, '') || '/';
+          var aul = document.createElement('ul');
+          aul.className = 'nav-dropdown';
+          aul.setAttribute('role','menu');
+          ABOUT.forEach(function(s){
+            var li = document.createElement('li'); li.setAttribute('role','none');
+            var a = document.createElement('a'); a.setAttribute('role','menuitem');
+            a.href = s.href; a.textContent = s.label;
+            var hp = s.href.replace(/\/$/, '');
+            if (acur === hp || acur === hp + '.html') a.classList.add('dd-active');
+            li.appendChild(a); aul.appendChild(li);
+          });
+          aboutLi.appendChild(aul);
+          aboutLink.addEventListener('click', function(e){
+            if (window.matchMedia('(hover:none)').matches && !aboutLi.classList.contains('open')) {
+              e.preventDefault();
+              document.querySelectorAll('.nav-links li.has-dropdown.open').forEach(function(l){ l.classList.remove('open'); });
+              aboutLi.classList.add('open');
+              aboutLink.setAttribute('aria-expanded','true');
+            }
+          });
+          document.addEventListener('click', function(e){
+            if (!aboutLi.contains(e.target)) { aboutLi.classList.remove('open'); aboutLink.setAttribute('aria-expanded','false'); }
+          });
+        }
+      }
+    }
+    // Mobile
+    if (mob) {
+      mob.querySelectorAll('a').forEach(function(a){
+        var hrefPath = (a.getAttribute('href')||'').replace(/^https?:\/\/[^/]+/,'');
+        if ((/^\/about\/?$/.test(hrefPath) || /^about us$/i.test(a.textContent.trim())) && a.dataset.ahddAbout !== '1') {
+          a.dataset.ahddAbout = '1';
+          var btn = document.createElement('button');
+          btn.className = 'mob-sub-toggle'; btn.type = 'button'; btn.textContent = 'About Us';
+          btn.setAttribute('aria-expanded','false');
+          var sub = document.createElement('div'); sub.className = 'mob-sub';
+          ABOUT.forEach(function(s){ var link = document.createElement('a'); link.href = s.href; link.textContent = s.label; sub.appendChild(link); });
+          var parent = a.parentNode;
+          parent.insertBefore(btn, a); parent.insertBefore(sub, a); parent.removeChild(a);
+          btn.addEventListener('click', function(){ var open = btn.classList.toggle('open'); sub.classList.toggle('open', open); btn.setAttribute('aria-expanded', open ? 'true':'false'); });
+        }
+      });
+    }
+      /* ── Technology dropdown: Our Tech + AI Smile Analysis ── */
     var TECH = [
       { label:'Our Tech',          href:'/technology' },
       { label:'AI Smile Analysis', href:'/smile-analysis' }
