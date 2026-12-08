@@ -1062,21 +1062,14 @@ const INCONCLUSIVE_GENERAL = {
 // CLAUDE API HELPER
 // ════════════════════════════════════════════════════════════════════
 
+// Claude Sonnet 5.5 notes (migrated 2026-12-08 after Sonnet 4.5 was retired):
+//  - thinking is ON by default and can come back as content[0]; we ask for the
+//    lowest setting and always move text blocks to the front, so the existing
+//    `content[0].text` readers keep working.
+//  - the new tokenizer counts ~30% more tokens for the same text, so the
+//    per-call max_tokens budgets are scaled up.
 async function callClaude(apiKey, systemPrompt, contentArray, maxTokens = 800) {
-  const res = await callClaudeRaw(apiKey, systemPrompt, contentArray, maxTokens);
-  if (!res.ok) {
-    // Surface provider failures (retired model, billing, bad key) in the function logs.
-    // Never logs the key or the photo — only the status and the provider's error type/message.
-    try {
-      const e = await res.clone().json();
-      console.error('[smile] Claude API error', res.status, e?.error?.type || '', String(e?.error?.message || '').slice(0, 300));
-    } catch { console.error('[smile] Claude API error', res.status); }
-  }
-  return res;
-}
-
-async function callClaudeRaw(apiKey, systemPrompt, contentArray, maxTokens = 800) {
-  return fetch('https://api.anthropic.com/v1/messages', {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -1085,11 +1078,25 @@ async function callClaudeRaw(apiKey, systemPrompt, contentArray, maxTokens = 800
     },
     body: JSON.stringify({
       model: 'claude-sonnet-5-5',
-      max_tokens: maxTokens,
+      max_tokens: Math.ceil(maxTokens * 1.5),
+      thinking: { type: 'between_tools' },
       system: systemPrompt,
       messages: [{ role: 'user', content: contentArray }],
     }),
   });
+  let data = null;
+  try { data = await res.json(); } catch { data = null; }
+  if (!res.ok) {
+    // Surface provider failures (retired model, billing, bad key) in the function logs.
+    // Never logs the key or the photo — only the status and the provider's error type/message.
+    console.error('[smile] Claude API error', res.status, data?.error?.type || '', String(data?.error?.message || '').slice(0, 300));
+  } else if (data && Array.isArray(data.content)) {
+    const text = data.content.filter((b) => b && b.type === 'text');
+    const rest = data.content.filter((b) => !b || b.type !== 'text');
+    data.content = text.concat(rest);
+    if (!text.length) console.warn('[smile] Claude reply had no text block; stop_reason =', data.stop_reason);
+  }
+  return new Response(JSON.stringify(data || {}), { status: res.status, headers: { 'Content-Type': 'application/json' } });
 }
 
 function parseJsonSafe(raw) {
