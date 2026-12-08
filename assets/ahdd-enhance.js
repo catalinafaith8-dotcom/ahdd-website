@@ -253,12 +253,12 @@
   }
 
   /* ── 2. CHATBOT: minimize, quick picks, auto-greeting ──── */
-  var CHAT_GREETING = "Hi! I'm your virtual patient concierge at Agoura Hills Dental Designs. I can answer a wide range of questions about our services, doctors, and visits. If there's something outside my wheelhouse, I'll connect you with a team member who can help.";
+  var CHAT_GREETING = "Hi! I'm your virtual patient concierge at Agoura Hills Dental Designs. I can answer a wide range of questions about our services, doctors, and visits. If there's something I can't help with, I'll give you our office number so you can call our team.";
   var QUICK_PICKS = [
     { label:'Book an appointment', text:"I'd like to book an appointment." },
     { label:'Check my insurance',   text:'Can you help me check if my insurance is accepted?' },
     { label:'See pricing & financing', text:'What are your pricing and financing options?' },
-    { label:'Talk to a human',      text:'Can I talk to a team member?' }
+    { label:'Call the office',      text:'Can I talk to a team member?' }
   ];
 
   function enhanceChatbot(){
@@ -300,7 +300,7 @@
           if (!inp || !snd) return;
           // Intercept "Talk to a human" — start the callback escalation
           // flow locally instead of round-tripping to the LLM.
-          if (q.label === 'Talk to a human') {
+          if (q.label === 'Call the office') {
             qp.style.display = 'none';
             startEscalation({ seedFromQuickPick: true });
             return;
@@ -550,26 +550,12 @@
   }
 
   function startEscalation(opts){
-    if (ESC.active) return;
-    opts = opts || {};
-    ESC.active = true;
-    ESC.startedFromQuickPick = !!opts.seedFromQuickPick;
-    ESC.step = 'ack';
-    ESC.firstName = '';
-    ESC.phone = '';
-    ESC.bestTimeToCall = '';
-    ESC.reasonForCall = '';
-
-    botSay("Of course — happy to connect you with a team member. I just need a few quick details so we can call at the right time.", {
-      delay: 220,
-      then: function(){
-        ESC.step = 'name';
-        setPlaceholder('First name…');
-        botSay("First, what's your first name?", { delay: 520, then: function(){
-          var inp = chatInp(); if (inp) inp.focus();
-        }});
-      }
-    });
+    // 2026-12-08: no callbacks. The practice does not call patients from the
+    // chat, so never collect a name, number or preferred time — just give
+    // the office number so the patient can call.
+    ESC.active = false;
+    ESC.step = 'idle';
+    botSay("Our team is happy to help. Please call our office at (818) 706-6077 and someone will take care of you. I can also keep answering questions here.", { delay: 220 });
   }
 
   function handleEscalationInput(raw){
