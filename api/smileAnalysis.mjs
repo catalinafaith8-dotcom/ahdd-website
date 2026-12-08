@@ -1063,6 +1063,19 @@ const INCONCLUSIVE_GENERAL = {
 // ════════════════════════════════════════════════════════════════════
 
 async function callClaude(apiKey, systemPrompt, contentArray, maxTokens = 800) {
+  const res = await callClaudeRaw(apiKey, systemPrompt, contentArray, maxTokens);
+  if (!res.ok) {
+    // Surface provider failures (retired model, billing, bad key) in the function logs.
+    // Never logs the key or the photo — only the status and the provider's error type/message.
+    try {
+      const e = await res.clone().json();
+      console.error('[smile] Claude API error', res.status, e?.error?.type || '', String(e?.error?.message || '').slice(0, 300));
+    } catch { console.error('[smile] Claude API error', res.status); }
+  }
+  return res;
+}
+
+async function callClaudeRaw(apiKey, systemPrompt, contentArray, maxTokens = 800) {
   return fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: {
